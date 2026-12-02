@@ -283,6 +283,32 @@ Note the spelling 做得好的 (得, not 的). Blank line between every bullet, 
 blank lines before each new heading. Typical volume: 做得好的 2–5 bullets,
 可以更好的 1–2, 有感 1–3, 感謝 1.
 
+### Break a dense bullet into sub-bullets
+
+A bullet that packs a whole topic into one paragraph is hard to read. When a
+bullet carries more than about two facts, write it as a **lead line plus
+sub-bullets** instead:
+
+```
+- <one-line handle for the topic> (<provenance tag>)
+
+    - <one fact>
+
+    - <one fact>
+```
+
+- This applies to **every section**, not only 做得好的. 可以更好的 and 有感 get
+  long too — split them the same way.
+- The lead line names the topic and carries the **whole provenance tag**. The
+  sub-bullets carry no tags of their own.
+- One fact per sub-bullet — a quote, a measurement, a blocker, a decision.
+- Indent sub-bullets by **4 spaces**, and keep a blank line between every
+  bullet at both levels.
+- Typical: 3–5 sub-bullets. A bullet with one or two facts stays flat. 感謝 is
+  one line, so it almost never nests.
+- Splitting is about length, not importance. Do not pad a short bullet into
+  sub-bullets to make it look substantial.
+
 ### Provenance tags
 
 End each bullet with where it came from — `(interview)`, `(codex)`,

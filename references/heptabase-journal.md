@@ -125,6 +125,31 @@ every bullet, and **two** blank lines before the next heading:
 - 第一條
 ```
 
+### Nested bullets
+
+A bullet that packs a whole topic into one paragraph is hard to read. Once a
+bullet carries more than about two facts, write a **lead line plus
+sub-bullets**:
+
+```
+- ES 8.19.26 的升級窗口開了就收掉了 (9533fb9、bf107f6, #ch-support 08:43–10:36)
+
+    - 10:36 回報十台全上，green、1214 shards、0 unassigned
+
+    - RED time：warm 11m31s / 10m52s，hot 2m36s / 2m14s / 5m25s
+
+    - 開跑前兩小時抓到兩個 blocker：guard 會在第一個 warm node 就 abort
+```
+
+- The lead line names the topic and carries the **whole provenance tag**;
+  sub-bullets carry no tags.
+- One fact per sub-bullet — a quote, a measurement, a blocker, a decision.
+- Indent by **4 spaces**, blank line between every bullet at both levels.
+- Typical 3–5 sub-bullets. One or two facts stay flat.
+- Any section can nest, not just 做得好的 — 可以更好的 and 有感 run long too.
+  感謝 is one line, so it almost never does.
+- Split on length, not importance. Never pad a short bullet to fill sub-bullets.
+
 ### Provenance tags
 
 Almost every bullet ends with its source in parentheses. This is the
