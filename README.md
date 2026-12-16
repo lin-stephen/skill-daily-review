@@ -189,6 +189,13 @@ All three default to `--day-start 05:00` and print the exact window they used.
   so the file is safe to share; the skill reads your actual recent entries at
   run time for the real voice. If the house style drifts, update that file.
 
+## Contributing
+
+[AGENTS.md](AGENTS.md) lists the traps — the things that look wrong and are
+not, or look harmless and break quietly. Read it before changing `SKILL.md`,
+adding a scan source, or cutting a release. Claude Code and Codex both pick it
+up on their own.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Use it, fork it, adapt it; just keep the
