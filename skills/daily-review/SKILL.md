@@ -14,6 +14,26 @@ approval.
 
 ---
 
+## `<skill-dir>` — where this skill's own files live
+
+Every command below starts with `<skill-dir>`. Substitute the **base directory
+stated at the top of this skill's invocation** — the harness prints it as
+`Base directory for this skill: /…`.
+
+Do not hardcode a path. The skill runs from two different places and only that
+line is correct in both:
+
+| Installed as | `<skill-dir>` |
+|---|---|
+| plugin | `~/.claude/plugins/…/daily-review/skills/daily-review` |
+| symlinked skill | `~/.claude/skills/daily-review` |
+
+If that line is somehow absent, find the scripts with
+`ls ~/.claude/skills/daily-review/scripts/ 2>/dev/null || find ~/.claude/plugins -path '*daily-review/skills/daily-review/scripts' -maxdepth 6 2>/dev/null`
+rather than guessing.
+
+---
+
 ## Settings
 
 User settings live in `~/.claude/daily-review.local.md` — repo roots, the work
@@ -29,7 +49,7 @@ the scan still runs.
 On the **first run only**, check whether it exists:
 
 ```bash
-python3 ~/.claude/skills/daily-review/scripts/config.py --show
+python3 <skill-dir>/scripts/config.py --show
 ```
 
 If it reports `(not present)`, say so in one line, offer to create it with
@@ -90,7 +110,7 @@ Use the session scratchpad directory for all intermediate files.
 
 ```bash
 # 1a. agent sessions (Claude Code + Codex CLI + Antigravity)
-python3 ~/.claude/skills/daily-review/scripts/scan_agents.py \
+python3 <skill-dir>/scripts/scan_agents.py \
   --from YYYY-MM-DD --to YYYY-MM-DD --out <scratch>/agents.md
 ```
 
@@ -103,7 +123,7 @@ headers — those are the repos the user actually worked in.
 
 ```bash
 # 1b. git commits: session repos first, then a sweep of everything else
-python3 ~/.claude/skills/daily-review/scripts/scan_git.py \
+python3 <skill-dir>/scripts/scan_git.py \
   --from YYYY-MM-DD --to YYYY-MM-DD \
   --priority <comma-separated cwds from 1a> \
   --out <scratch>/git.md
@@ -111,7 +131,7 @@ python3 ~/.claude/skills/daily-review/scripts/scan_git.py \
 
 ```bash
 # 1c. Apple Reminders: created, completed, and what is still open
-python3 ~/.claude/skills/daily-review/scripts/scan_reminders.py \
+python3 <skill-dir>/scripts/scan_reminders.py \
   --from YYYY-MM-DD --to YYYY-MM-DD --out <scratch>/reminders.md
 ```
 

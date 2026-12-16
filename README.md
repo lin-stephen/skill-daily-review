@@ -7,11 +7,36 @@ journal, then plans the day ahead from what is still open.
 
 ## Install
 
-```bash
-ln -s ~/projects/skill-daily-review ~/.claude/skills/daily-review
+### As a plugin (recommended)
+
+```
+/plugin marketplace add lin-stephen/skill-daily-review
+/plugin install daily-review@skill-daily-review
 ```
 
-Edits to this repo take effect immediately — no reinstall.
+Or from a shell:
+
+```bash
+claude plugin marketplace add lin-stephen/skill-daily-review
+claude plugin install daily-review@skill-daily-review
+```
+
+Update later with `/plugin update daily-review`.
+
+### As a symlinked skill (for hacking on it)
+
+Use this if you want your edits to take effect the moment you save, with no
+reinstall step:
+
+```bash
+git clone https://github.com/lin-stephen/skill-daily-review.git ~/projects/skill-daily-review
+ln -s ~/projects/skill-daily-review/skills/daily-review ~/.claude/skills/daily-review
+```
+
+Note the symlink points at `skills/daily-review`, **not** the repo root — the
+root is the plugin, and the skill lives one level down.
+
+Pick one route, not both: two copies of the same skill will both load.
 
 ## Configure
 
@@ -20,9 +45,12 @@ shape as the Claude Code plugin-settings convention, but at user level because a
 daily review spans the whole machine rather than one project.
 
 ```bash
-python3 scripts/config.py --init    # create it, detecting values from this machine
-python3 scripts/config.py --show    # effective settings, and where each came from
+python3 skills/daily-review/scripts/config.py --init   # create it, detecting values from this machine
+python3 skills/daily-review/scripts/config.py --show   # effective settings, and where each came from
 ```
+
+Settings live outside the repo, so they survive both install routes and a
+switch between them.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -80,20 +108,28 @@ committed here.
 ## Layout
 
 ```
-SKILL.md                       the workflow
-scripts/scan_agents.py         Claude Code + Codex + Antigravity -> digest
-scripts/scan_git.py            authored commits across local repos
-scripts/scan_reminders.py      Apple Reminders: created / completed / forecast
-scripts/config.py              settings loader; --init / --show
-references/slack-scan.md       Slack query recipe and scope
-references/data-sources.md     storage formats, caps, known limitations
-references/apple-reminders.md  JXA reads, CLI writes, and the AppleScript trap
-references/heptabase-journal.md CLI commands + the house journal format
+.claude-plugin/plugin.json      plugin manifest
+.claude-plugin/marketplace.json makes this repo its own one-plugin marketplace
+skills/daily-review/
+  SKILL.md                      the workflow
+  scripts/scan_agents.py        Claude Code + Codex + Antigravity -> digest
+  scripts/scan_git.py           authored commits across local repos
+  scripts/scan_reminders.py     Apple Reminders: created / completed / forecast
+  scripts/config.py             settings loader; --init / --show
+  references/slack-scan.md      Slack query recipe and scope
+  references/data-sources.md    storage formats, caps, known limitations
+  references/apple-reminders.md JXA reads, CLI writes, and the AppleScript trap
+  references/heptabase-journal.md CLI commands + the house journal format
 ```
+
+`SKILL.md` never hardcodes its own path. It uses `<skill-dir>`, which Claude
+substitutes from the base directory the harness states when the skill loads, so
+the same file works under both install routes.
 
 The scripts are standalone — run them directly to inspect a day:
 
 ```bash
+cd skills/daily-review
 python3 scripts/scan_agents.py    --from 2026-11-12 --to 2026-11-12
 python3 scripts/scan_git.py       --from 2026-11-12 --to 2026-11-12
 python3 scripts/scan_reminders.py --from 2026-11-12 --to 2026-11-12
@@ -132,7 +168,8 @@ All three default to `--day-start 05:00` and print the exact window they used.
   proof that nothing was deferred. The skill reports it as a gap.
 - The Reminders forecast reads the clock at run time, not the reviewed day, so
   re-running a review later in the day shifts the 逾期 / 今天 split.
-- The journal format in `references/heptabase-journal.md` was reverse-engineered
+- The journal format in `skills/daily-review/references/heptabase-journal.md`
+  was reverse-engineered
   from entries dated 2026-10-28 .. 2026-11-06. Its worked example is synthetic,
   so the file is safe to share; the skill reads your actual recent entries at
   run time for the real voice. If the house style drifts, update that file.

@@ -1,0 +1,17 @@
+{
+  "name": "skill-daily-review",
+  "metadata": {
+    "description": "The daily-review skill: a guided end-of-day reflection that writes to your Heptabase journal"
+  },
+  "owner": {
+    "name": "Stephen Lin",
+    "url": "https://github.com/lin-stephen"
+  },
+  "plugins": [
+    {
+      "name": "daily-review",
+      "source": "./",
+      "description": "An end-of-day reflection ritual. Scans a work day's AI agent sessions, git commits, Slack activity and Apple Reminders, interviews you in 繁體中文 about what you remember, writes a 做得好的 / 可以更好的 / 有感 / 感謝 entry to your Heptabase journal, then plans the day ahead."
+    }
+  ]
+}
