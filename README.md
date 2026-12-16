@@ -110,6 +110,8 @@ committed here.
 ```
 .claude-plugin/plugin.json      plugin manifest
 .claude-plugin/marketplace.json makes this repo its own one-plugin marketplace
+.claude-plugin/icon.png         listing icon, 1024x1024
+tools/make_icon.py              redraws that icon; stdlib only
 skills/daily-review/
   SKILL.md                      the workflow
   scripts/scan_agents.py        Claude Code + Codex + Antigravity -> digest
@@ -125,6 +127,19 @@ skills/daily-review/
 `SKILL.md` never hardcodes its own path. It uses `<skill-dir>`, which Claude
 substitutes from the base directory the harness states when the skill loads, so
 the same file works under both install routes.
+
+The icon is drawn by `tools/make_icon.py` rather than committed as an opaque
+binary, so it can be changed later without a design tool:
+
+```bash
+python3 tools/make_icon.py              # -> .claude-plugin/icon.png, 1024px
+python3 tools/make_icon.py --size 512 --out /tmp/preview.png
+```
+
+Shapes are signed distance fields with analytic antialiasing — no Pillow, no
+ImageMagick, no SVG converter. The plugin directory accepts PNG and JPEG only,
+and captures the icon the first time a plugin is submitted, so settle on it
+before submitting.
 
 The scripts are standalone — run them directly to inspect a day:
 

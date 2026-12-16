@@ -2,6 +2,7 @@
   "name": "daily-review",
   "version": "1.1.0",
   "description": "An end-of-day reflection ritual. Scans a work day's AI agent sessions, git commits, Slack activity and Apple Reminders, interviews you in 繁體中文 about what you remember, writes a 做得好的 / 可以更好的 / 有感 / 感謝 entry to your Heptabase journal, then plans the day ahead.",
+  "icon": "./.claude-plugin/icon.png",
   "author": {
     "name": "Stephen Lin",
     "url": "https://github.com/lin-stephen"
