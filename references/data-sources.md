@@ -76,6 +76,19 @@ reported first and labelled, so the agenda keeps its connection to the sessions.
 The sweep then catches commits made without an agent, which is often where the
 day's real output hides.
 
+## Apple Reminders
+
+Read through JXA, not the `reminders` CLI and not AppleScript: the CLI exposes
+no creation or completion date, and AppleScript's record-shaped `whose` filter
+fails with `-1728` while still printing unfiltered values. Properties are read
+as bulk arrays, one Apple Event per property rather than one per reminder —
+8s cold and 5s warm on 11 reminders, against 24s for the naive form.
+
+Writing uses the `reminders` CLI, and only after the user approves each item.
+
+`references/apple-reminders.md` carries the JXA, the field names, the write
+commands, the permission error codes and the limits.
+
 ## Caps applied by `scan_agents.py`
 
 Tuned so a normal day fits in context while friction stays visible.
@@ -145,6 +158,9 @@ python3 scripts/config.py --show    # effective settings and where each came fro
 | `slack_user_id` | *(empty)* | empty reads the ID from the Slack tool description |
 | `journal_lookback` | `7` | how many recent journal entries to read |
 | `sources` | all three | which agent session stores to scan |
+| `reminders_enabled` | `true` | scan Apple Reminders; `false` skips it |
+| `reminders_lists` | *(empty)* | Reminders lists to read; empty means every list |
+| `reminders_forecast_days` | `7` | how far ahead the forecast looks |
 
 Precedence is flag, then file, then built-in default. The file is read at run
 time, so edits apply on the next run — **no Claude Code restart**, because

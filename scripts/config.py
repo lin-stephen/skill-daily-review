@@ -39,6 +39,9 @@ DEFAULTS = {
     "slack_user_id": "",        # empty -> read it from the Slack tool description
     "journal_lookback": 7,
     "sources": ["claude", "codex", "antigravity"],
+    "reminders_enabled": True,
+    "reminders_lists": [],      # empty -> every list
+    "reminders_forecast_days": 7,
 }
 
 _INT_RE = re.compile(r"^-?\d+$")
@@ -114,6 +117,7 @@ def load(explicit=None):
     settings = dict(DEFAULTS)
     settings["repo_roots"] = list(DEFAULTS["repo_roots"])
     settings["sources"] = list(DEFAULTS["sources"])
+    settings["reminders_lists"] = list(DEFAULTS["reminders_lists"])
     origin = {k: "default" for k in settings}
 
     path = config_path(explicit)
@@ -251,8 +255,15 @@ slack_user_id: ""
 # unclosed 可以更好的 items.
 journal_lookback: {journal_lookback}
 
-# Agent session sources to scan.
-sources: [claude, codex, antigravity]
+# Sources to scan. Drop "reminders" to skip the Apple Reminders scan.
+sources: [claude, codex, antigravity, reminders]
+
+# Apple Reminders lists to read. Empty = every list, so a new list starts
+# appearing on its own. Name them to opt in instead.
+reminders_lists: []
+
+# How many days ahead the start-of-day forecast looks.
+reminders_forecast_days: {reminders_forecast_days}
 ---
 
 # daily-review
@@ -273,6 +284,7 @@ def render_template():
         git_authors=("\n".join("  - %s" % a for a in authors)
                      if authors else "  []"),
         journal_lookback=DEFAULTS["journal_lookback"],
+        reminders_forecast_days=DEFAULTS["reminders_forecast_days"],
     )
 
 
@@ -312,7 +324,7 @@ def main():
     for key in DEFAULTS:
         value = settings[key]
         src = "default" if origin[key] == "default" else "file"
-        sys.stdout.write("  %-18s %-44s [%s]\n" % (key + ":", repr(value), src))
+        sys.stdout.write("  %-26s %-40s [%s]\n" % (key + ":", repr(value), src))
     if not args.show:
         sys.stdout.write("\n(--show for the same output, --init to create the file)\n")
     return 0

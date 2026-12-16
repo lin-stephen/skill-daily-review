@@ -1,6 +1,6 @@
 ---
 name: daily-review
-description: Run the user's end-of-day reflection. Scans local AI agent session history (Claude Code, Codex CLI, Antigravity), git commits, and Slack activity for a time range (default yesterday), ranks the 7 most significant topics, interviews the user in 繁體中文 to let them recall and reflect, then appends a 做得好的 / 可以更好的 / 有感 / 感謝 entry to their Heptabase journal. Use when the user runs /daily-review, or asks for a daily review, 每日回顧, 日誌, or end-of-day reflection.
+description: Run the user's end-of-day reflection. Scans local AI agent session history (Claude Code, Codex CLI, Antigravity), git commits, Slack activity and Apple Reminders for a time range (default yesterday), ranks the 7 most significant topics, interviews the user in 繁體中文 to let them recall and reflect, appends a 做得好的 / 可以更好的 / 有感 / 感謝 entry to their Heptabase journal, then plans the day ahead from the open reminders. Use when the user runs /daily-review, or asks for a daily review, 每日回顧, 日誌, or end-of-day reflection.
 ---
 
 # Daily Review
@@ -17,8 +17,14 @@ approval.
 ## Settings
 
 User settings live in `~/.claude/daily-review.local.md` — repo roots, the work
-day boundary, git authors, how many journals to read back. The scripts read it
-themselves; you do not need to parse it.
+day boundary, git authors, how many journals to read back, and whether to scan
+Apple Reminders (`reminders_enabled`, `reminders_lists`,
+`reminders_forecast_days`). The scripts read it themselves; you do not need to
+parse it.
+
+A settings file written before the Reminders scan existed simply lacks those
+keys. They default to on, every list, 7 days, so an old file keeps working and
+the scan still runs.
 
 On the **first run only**, check whether it exists:
 
@@ -78,7 +84,7 @@ user to confirm the range unless the override was genuinely ambiguous.
 
 ---
 
-## Step 1 — Scan local AI agent sessions and git
+## Step 1 — Scan local AI agent sessions, git and Reminders
 
 Use the session scratchpad directory for all intermediate files.
 
@@ -103,12 +109,36 @@ python3 ~/.claude/skills/daily-review/scripts/scan_git.py \
   --out <scratch>/git.md
 ```
 
-Both scripts always exit 0. **Always read their `## NOTES / gaps` section** and
-carry any gap into Step 7's honesty rule — a source that returned nothing is a
-blind spot to disclose, never silently treated as "nothing happened".
+```bash
+# 1c. Apple Reminders: created, completed, and what is still open
+python3 ~/.claude/skills/daily-review/scripts/scan_reminders.py \
+  --from YYYY-MM-DD --to YYYY-MM-DD --out <scratch>/reminders.md
+```
+
+All three scripts always exit 0. **Always read their `## NOTES / gaps` section**
+and carry any gap into Step 7's honesty rule — a source that returned nothing is
+a blind spot to disclose, never silently treated as "nothing happened".
+
+The reminders scan answers three questions, and each feeds a different step:
+
+| Section | Feeds |
+|---|---|
+| `## Created in window` | Step 4 — what the user chose to defer that day |
+| `## Completed in window` | Step 4 — work that left no commit and no Slack message |
+| `## Open -- forecast` | Step 5e — planning the day the review runs in |
+
+The forecast reads the clock at run time, **not** the reviewed day. That is
+deliberate: the review runs at the start of a work day, so the forward look is
+the most useful part of it. Keep it out of Step 6 — the journal records the day
+under review, and the forecast is about today.
+
+It takes 5–9 seconds, longer than the other two. That is Apple Events, not a
+hang; do not kill it early.
 
 `references/data-sources.md` documents the storage formats, the caps the scripts
 apply, and what to do when a source misbehaves.
+`references/apple-reminders.md` covers the Reminders scan: the JXA it runs, the
+field names, the write commands, and the AppleScript trap it exists to avoid.
 
 ---
 
@@ -191,6 +221,14 @@ Rank by these three signals:
 - **Collaboration signal** — Slack threads that drew replies or reactions,
   where the user unblocked someone, got pushback, or changed someone's mind.
   Also watch for who helped **them**: that is 感謝 material.
+- **Reminders closed and opened** — a reminder **completed** in the window is
+  often the only trace of work that produced no commit and no message, so check
+  it against what the other sources found. A reminder **created** in the window
+  shows what the user chose to defer; why they deferred it is 可以更好的 or
+  有感 material, and only the interview can tell you which.
+
+Both are evidence, not bullets. A reminder the user ticked off without comment
+does not earn a place in the journal on its own.
 
 **Time and volume alone do not make a topic significant.** A three-hour session
 that went smoothly ranks below a twenty-minute exchange where the user was
@@ -232,6 +270,11 @@ Present the 7 topics compactly, marked against what they just said:
 Go through the open items from Step 3: 上次說要…，昨天有做到嗎？ Treat an honest
 「沒有」 as useful material, not a failure to smooth over.
 
+**Check `## Completed in window` first.** If a reminder covering that item was
+ticked off, say so instead of asking — 上次說的…，我看到昨天 10:45 打勾了 reads
+as attention; asking about something they already did reads as the opposite.
+Ask only about what is still open.
+
 ### 5d. Fill the gaps
 
 Ask only about what the data genuinely cannot settle, a few questions at most,
@@ -247,6 +290,39 @@ phrase they use is the material, not a paraphrase of it.
 
 Stop when the sections have enough to stand on. Do not keep interviewing for
 completeness.
+
+### 5e. 今日計畫 — the forecast, after the journal is written
+
+This runs **after Step 7**, not here. It is listed in Step 5 only because it is
+the last thing the user is asked. The order is: interview, draft, approve,
+write, then plan.
+
+Show `## Open -- forecast` from the reminders scan, condensed — 逾期 first, then
+今天, then the rest as a count. Then ask one question: should anything from
+today's interview become a reminder?
+
+Good candidates, drawn from what the entry already says:
+
+- every open item in the 可以更好的 you just wrote
+- an unanswered mention or request the scan surfaced
+- something the user said they would do, in their own words
+
+**Never create a reminder without an explicit OK**, the same rule as the
+journal. Propose the title, the due date and the note, then wait.
+
+Before creating one, check it against the open reminders you already have and
+say plainly if it is a duplicate. Write with the `reminders` CLI:
+
+```bash
+reminders add <list> "<title>" -d "YYYY-MM-DD HH:MM" -n "<notes>" -p high
+```
+
+Put the provenance in the note — the channel and time, the ticket, or the
+journal date it came from — so the item still makes sense in a month. Confirm
+with the titles and due dates you created, and nothing else.
+
+If the user asks for the plan in the journal instead, append it to **today's**
+journal, never to the reviewed day's.
 
 ---
 
@@ -312,8 +388,8 @@ sub-bullets** instead:
 ### Provenance tags
 
 End each bullet with where it came from — `(interview)`, `(codex)`,
-`(#channel-name 12:52)`, `(9d89a34)`, `(ABC-2705)`, or a combination like
-`(#channel-name 22:34, interview)`. `(interview)` specifically means the user
+`(#channel-name 12:52)`, `(9d89a34)`, `(ABC-2705)`, `(reminder)`, or a
+combination like `(#channel-name 22:34, interview)`. `(interview)` specifically means the user
 said it and no scan found it. This is the convention that makes the journal
 auditable later; reproduce it exactly.
 
@@ -336,8 +412,8 @@ auditable later; reproduce it exactly.
 ## Step 7 — Approve, then write
 
 Show the full draft and ask for approval. Alongside it, state in one line any
-gap from Step 1/2 — e.g. 「Antigravity 沒有可讀的紀錄」 — so the user knows what the
-entry is not based on.
+gap from Step 1/2 — e.g. 「Antigravity 沒有可讀的紀錄」、「Reminders 沒有授權」 — so
+the user knows what the entry is not based on.
 
 Revise on request. **Only after an explicit OK**, append it. Build the JSON
 with a script, never by hand — the content is full of quotes and newlines:
@@ -356,6 +432,7 @@ EOF
 - the call returns excerpts of the saved content. **Verify from those**, do not
   re-read the journal
 - confirm with the journal date and nothing else
+- then run **Step 5e** — show the forecast and plan the day ahead
 
 ---
 
@@ -368,6 +445,10 @@ EOF
 | `journal edit` fails | Nothing was written, including no new journal. The error names each failed edit and why. Fix and retry once; do not fall back to `overwrite`. |
 | A scan source returns nothing | Report it as a gap in Step 7. Never present an empty source as a quiet day. |
 | Antigravity has no readable transcripts | Expected; its store is often empty or binary. Mention it once, do not debug it mid-review. |
+| Reminders scan reports `-1743` or "not allowed" | The terminal lacks Reminders access. Tell the user to grant it in System Settings > Privacy & Security > Reminders, then re-run just `scan_reminders.py`. Do not block the review; report it as a gap. |
+| Reminders scan is slow | 5–9s is normal — Apple Events, not a hang. Over 90s it times out on its own and reports a gap. |
+| `reminders: command not found` at Step 5e | The write CLI is missing: `brew install keith/formulae/reminders-cli`. Reading still works without it, so finish the review and offer the install. |
+| Reminders scan returns nothing for a busy day | Deleted reminders leave no trace, so an empty result is not proof. Report it as a gap, do not assert the user deferred nothing. |
 | Slack returns nothing | Check the date filters use the right timezone before concluding the user was quiet. Slack's `after:`/`before:` modifiers exclude the named day; the `after`/`before` parameters take Unix timestamps and are inclusive. |
 | Git section empty but sessions show repo work | The configured `repo_roots` probably miss where their code lives. Run `config.py --show`, and offer `config.py --init` or a direct edit. |
 | Work after midnight seems missing | Confirm the scripts ran with the default `--day-start 05:00` and check the `Window:` line in their output. A midnight boundary silently drops late-night work from the day it belongs to. |

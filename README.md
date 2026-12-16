@@ -1,8 +1,9 @@
 # daily-review
 
 A `/daily-review` skill for Claude Code: scans a day's local AI agent sessions,
-git commits and Slack activity, interviews you about it in 繁體中文, and appends
-a 做得好的 / 可以更好的 / 有感 / 感謝 entry to your Heptabase journal.
+git commits, Slack activity and Apple Reminders, interviews you about it in
+繁體中文, appends a 做得好的 / 可以更好的 / 有感 / 感謝 entry to your Heptabase
+journal, then plans the day ahead from what is still open.
 
 ## Install
 
@@ -32,6 +33,9 @@ python3 scripts/config.py --show    # effective settings, and where each came fr
 | `slack_user_id` | *(empty)* | empty reads your ID from the Slack tool description |
 | `journal_lookback` | `7` | how many recent journal entries to read |
 | `sources` | all three | which agent session stores to scan |
+| `reminders_enabled` | `true` | scan Apple Reminders; `false` skips it entirely |
+| `reminders_lists` | *(empty)* | which Reminders lists to read; empty means every list |
+| `reminders_forecast_days` | `7` | how far ahead the start-of-day forecast looks |
 
 Edit it whenever you like — it is read at run time, so changes apply on the next
 run. **No Claude Code restart**, because none of this is a hook. A command-line
@@ -56,7 +60,8 @@ committed here.
    work done after midnight counts toward the day it started on.
 1. Scan Claude Code, Codex CLI and Antigravity session history, then git
    commits — session repos first, then a sweep of all repos under your working
-   directories.
+   directories — then Apple Reminders: what you created that day, what you
+   completed, and what is still open.
 2. Scan Slack: your messages in channels and DMs, their threads, in-channel
    follow-ups, `@`-mentions, and emoji reactions others left on your messages.
 3. Read the last ~7 days of Heptabase journals for your voice, and for the
@@ -68,6 +73,9 @@ committed here.
 6. Draft in your voice, from what survived the interview — in the house
    format taken from your own journals, provenance tags and all.
 7. Show the draft, and append it to that day's journal only after you say OK.
+8. Plan the day ahead: show the overdue and due-today reminders, and offer to
+   turn the open 可以更好的 items into new ones. Nothing is created without
+   your OK.
 
 ## Layout
 
@@ -75,23 +83,29 @@ committed here.
 SKILL.md                       the workflow
 scripts/scan_agents.py         Claude Code + Codex + Antigravity -> digest
 scripts/scan_git.py            authored commits across local repos
+scripts/scan_reminders.py      Apple Reminders: created / completed / forecast
 scripts/config.py              settings loader; --init / --show
 references/slack-scan.md       Slack query recipe and scope
 references/data-sources.md     storage formats, caps, known limitations
+references/apple-reminders.md  JXA reads, CLI writes, and the AppleScript trap
 references/heptabase-journal.md CLI commands + the house journal format
 ```
 
 The scripts are standalone — run them directly to inspect a day:
 
 ```bash
-python3 scripts/scan_agents.py --from 2026-11-12 --to 2026-11-12
-python3 scripts/scan_git.py    --from 2026-11-12 --to 2026-11-12
+python3 scripts/scan_agents.py    --from 2026-11-12 --to 2026-11-12
+python3 scripts/scan_git.py       --from 2026-11-12 --to 2026-11-12
+python3 scripts/scan_reminders.py --from 2026-11-12 --to 2026-11-12
 
 # plain calendar day instead of the 05:00 work day
 python3 scripts/scan_agents.py --from 2026-11-12 --day-start 00:00
+
+# just the forward look, no window report
+python3 scripts/scan_reminders.py --forecast-days 14
 ```
 
-Both default to `--day-start 05:00` and print the exact window they used.
+All three default to `--day-start 05:00` and print the exact window they used.
 
 ## Requirements
 
@@ -100,6 +114,12 @@ Both default to `--day-start 05:00` and print the exact window they used.
   Features). Verified against CLI 0.11.0. Without it step 7 cannot write, and
   the skill hands you the draft as text instead.
 - The Slack MCP plugin, signed in.
+- macOS, for the Reminders scan. It reads through JXA and needs Reminders
+  access for your terminal (System Settings > Privacy & Security > Reminders).
+  Writing new reminders also needs
+  [`keith/reminders-cli`](https://github.com/keith/reminders-cli):
+  `brew install keith/formulae/reminders-cli`. Set `reminders_enabled: false`
+  to skip all of it; the rest of the skill does not depend on it.
 
 ## Known gaps
 
@@ -108,6 +128,10 @@ Both default to `--day-start 05:00` and print the exact window they used.
   gap rather than implying the tool went unused.
 - Slack `after:` / `before:` exclude the named day — the recipe uses `on:` for
   single days for this reason.
+- A **deleted** reminder leaves no trace, so an empty Reminders result is not
+  proof that nothing was deferred. The skill reports it as a gap.
+- The Reminders forecast reads the clock at run time, not the reviewed day, so
+  re-running a review later in the day shifts the 逾期 / 今天 split.
 - The journal format in `references/heptabase-journal.md` was reverse-engineered
   from entries dated 2026-10-28 .. 2026-11-06. Its worked example is synthetic,
   so the file is safe to share; the skill reads your actual recent entries at
