@@ -35,6 +35,7 @@ Usage
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime, time as dtime, timedelta
@@ -187,11 +188,48 @@ def stamp(dt, ref_date):
 
 PRIORITY_NAME = {0: "", 1: "high", 5: "medium", 9: "low"}
 
+# Real Reminders tags come back appended to the title, as trailing "#name"
+# tokens -- EventKit has no separate tag field, so this suffix is the only way
+# a scan can see them. A tag name holds no whitespace and no "#".
+TAG_RE = re.compile(r"(?:\s+#([^\s#]+))+\s*$")
+TAG_TOKEN_RE = re.compile(r"#([^\s#]+)")
+
+# Fallback for reminders this skill created: Apple exposes no API to WRITE a
+# tag, so the skill puts a "[category] " marker at the front of the note. Read
+# it only when the title carries no real tag.
+CATEGORY_RE = re.compile(r"^\s*\[([^\[\]\n]{1,40})\]\s*")
+
+
+def split_tags(title):
+    """'do thing #work #b2c' -> ('do thing', ['work', 'b2c'])."""
+    title = (title or "").rstrip()
+    m = TAG_RE.search(title)
+    if not m:
+        return title, []
+    tags = TAG_TOKEN_RE.findall(title[m.start():])
+    return title[:m.start()].rstrip(), tags
+
+
+def split_category(notes):
+    """'[work] body' -> ('work', 'body'); no marker -> (None, notes)."""
+    notes = (notes or "").strip()
+    m = CATEGORY_RE.match(notes)
+    if not m:
+        return None, notes
+    return m.group(1).strip(), notes[m.end():].strip()
+
 
 def describe(r, ref_date, field):
     dt = to_local(r.get(field))
-    bits = ["- [%s] %s" % (stamp(dt, ref_date), r.get("title") or "(untitled)")]
+    title, tags = split_tags(r.get("title"))
+    bits = ["- [%s] %s" % (stamp(dt, ref_date), title or "(untitled)")]
+    category, body = split_category(r.get("notes"))
     meta = []
+    if tags:
+        meta.extend("#" + t for t in tags)
+    elif category:
+        # no real tag; the skill's own note marker is the next best thing
+        meta.append("#%s (note)" % category)
     if r.get("list"):
         meta.append(r["list"])
     pr = PRIORITY_NAME.get(r.get("priority") or 0, "")
@@ -203,9 +241,8 @@ def describe(r, ref_date, field):
     if meta:
         bits.append("  (%s)" % ", ".join(meta))
     line = "".join(bits)
-    notes = (r.get("notes") or "").strip()
-    if notes:
-        flat = " ".join(notes.split())
+    if body:
+        flat = " ".join(body.split())
         if len(flat) > 220:
             flat = flat[:217] + "..."
         line += "\n    > %s" % flat

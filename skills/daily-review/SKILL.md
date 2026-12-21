@@ -334,12 +334,29 @@ Before creating one, check it against the open reminders you already have and
 say plainly if it is a duplicate. Write with the `reminders` CLI:
 
 ```bash
-reminders add <list> "<title>" -d "YYYY-MM-DD HH:MM" -n "<notes>" -p high
+reminders add <list> "<title>" -d "YYYY-MM-DD HH:MM" -n "[<category>] <notes>" -p high
 ```
 
 Put the provenance in the note — the channel and time, the ticket, or the
 journal date it came from — so the item still makes sense in a month. Confirm
 with the titles and due dates you created, and nothing else.
+
+**Start the note with a category marker**, `[work] ` or `[personal] `, from
+the `reminder_categories` setting. macOS has no writable tag API, so the
+marker in the note is the closest thing to a tag that a script can set or
+read — `scan_reminders.py` parses it back out and shows it as `#work` on the
+forecast line. Pick the category from what the item is, say which you chose
+when you propose the reminder, and use the first configured category when
+nothing fits. If `reminder_categories` is empty, write no marker.
+
+The marker is not a real Reminders tag and cannot be filtered on in the
+Reminders app. Only the user can add a real tag, by typing `#name` in the app.
+Say so rather than implying the marker is a tag — and offer it once, in a
+line, when you create a reminder whose category matters to them.
+
+Real tags **are** readable: they arrive on the title as a trailing `#name`,
+and the forecast shows them as `#work` with no `(note)` suffix. When an item
+already carries one, that tag is the category — do not restate it.
 
 If the user asks for the plan in the journal instead, append it to **today's**
 journal, never to the reviewed day's.

@@ -102,6 +102,71 @@ are stable enough to script against. They differ from the JXA names above:
 
 No `search` subcommand and no recurrence support in 2.5.1.
 
+## Tags — readable from the title, not writable
+
+Verified on macOS 27.3 on 2026-12-21.
+
+**Reading works.** EventKit has no tag field, so a real Reminders tag comes
+back appended to the **title** as a trailing `#name` token:
+
+```
+'LogPose：Forseti 註冊 + swagger 打 endpoint 401 #titansoft'
+```
+
+`scan_reminders.py` splits that with `split_tags()` and prints the tags in the
+metadata, so the title stays clean. Several tags concatenate: `title #a #b`.
+
+The limit of reading them this way: a `#` that is **not** a tag but sits at
+the end of a title is indistinguishable — `fixed issue #1234` reads as a tag
+named `1234`. A `#` anywhere but the end is safe, so `C# interop` and
+`issue #1234 fixed` both parse correctly.
+
+**Writing does not.** No scriptable interface sets a tag:
+
+| Route | Tag support |
+|---|---|
+| `reminders` CLI 2.5.1 | none — `add` takes only `-d`, `-p`, `-n`, `-f` |
+| AppleScript / JXA | none — the `reminder` class has no tag property |
+| EventKit public API | none |
+| Shortcuts.app "Add New Reminder" | **has** a Tags field |
+| Typing `#name` in Reminders.app | **works**, this is the real route |
+
+Confirm the dictionary yourself rather than trusting this table to stay true:
+
+```bash
+sdef /System/Applications/Reminders.app | grep -A20 'class name="reminder"'
+```
+
+It lists `name body completed completion date due date allday due date
+remind me date priority flagged` — and nothing else.
+
+Shortcuts is the one scriptable route, through `shortcuts run <name>`, but the
+shortcut has to be built by hand in the Shortcuts editor first and it can only
+create new reminders, never tag existing ones. Not worth the dependency.
+
+Putting `#name` in the title you pass to `reminders add` **does not make a
+tag**. Tested 2026-12-21: `reminders add Reminders "ZZ tag write test
+#side-project"` round-trips through the CLI identically to a real tag, but in
+Reminders.app it stays grey literal text, not a blue tag. The CLI cannot tell
+the two apart, so the round-trip proves nothing — do not re-test it this way
+and do not conclude from a clean read that it worked.
+
+So the skill writes a **category marker at the front of the note** as the
+fallback it can guarantee:
+
+```bash
+reminders add Reminders "回 Erwin：rate limit" -n "[work] 12/16 11:40 #ch-sg-tw-support ..."
+```
+
+`split_category()` parses it back, and `describe()` prints it as `#work
+(note)` — the `(note)` says plainly this is not a real tag. A real tag on the
+title always wins and suppresses the marker. The marker vocabulary is the
+`reminder_categories` setting, shipping as `["work", "personal"]`.
+
+Be straight with the user. A marker is greppable and the scan groups by it; it
+is **not** a tag and the Reminders app will not filter on it. For a real tag,
+they type `#name` in the app.
+
 ## The AppleScript trap — do not use `osascript` for this
 
 ```applescript

@@ -122,6 +122,18 @@ Writing uses the `reminders` CLI (`keith/reminders-cli`), which has no
 Field names differ between the two — JXA `due` / `completed` against the CLI's
 `dueDate` / `isCompleted`. Do not mix them.
 
+Tags **read** but do not **write**. EventKit has no tag field, so a real tag
+arrives appended to the title as a trailing `#name`; `split_tags()` pulls it
+off. Nothing scriptable sets one — not the CLI, not AppleScript, not JXA, not
+EventKit — so do not go looking for the flag again. The skill writes a
+`[category] ` marker at the front of the note as its fallback, printed as
+`#x (note)` so it never passes for a real tag.
+
+Do not "fix" this by putting `#name` in the title: tested 2026-12-21, it stays
+literal text in the app. It reads back through the CLI exactly like a real
+tag, so that round-trip is not evidence — only a human looking at
+Reminders.app can tell them apart.
+
 Full detail: [`skills/daily-review/references/apple-reminders.md`](skills/daily-review/references/apple-reminders.md).
 
 ## The icon

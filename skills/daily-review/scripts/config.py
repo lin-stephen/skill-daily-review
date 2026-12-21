@@ -42,6 +42,9 @@ DEFAULTS = {
     "reminders_enabled": True,
     "reminders_lists": [],      # empty -> every list
     "reminders_forecast_days": 7,
+    # Category markers for reminders this skill creates. macOS exposes no
+    # writable tag API, so the marker goes in the note as "[name] ".
+    "reminder_categories": ["work", "personal"],
 }
 
 _INT_RE = re.compile(r"^-?\d+$")
@@ -118,6 +121,7 @@ def load(explicit=None):
     settings["repo_roots"] = list(DEFAULTS["repo_roots"])
     settings["sources"] = list(DEFAULTS["sources"])
     settings["reminders_lists"] = list(DEFAULTS["reminders_lists"])
+    settings["reminder_categories"] = list(DEFAULTS["reminder_categories"])
     origin = {k: "default" for k in settings}
 
     path = config_path(explicit)
@@ -264,6 +268,12 @@ reminders_lists: []
 
 # How many days ahead the start-of-day forecast looks.
 reminders_forecast_days: {reminders_forecast_days}
+
+# Category markers for reminders the skill creates. Apple exposes no API
+# for real Reminders tags, so the skill writes "[name] " at the front of
+# the note instead. The first entry is the default when nothing fits.
+# Empty = no marker.
+reminder_categories: [{reminder_categories}]
 ---
 
 # daily-review
@@ -285,6 +295,7 @@ def render_template():
                      if authors else "  []"),
         journal_lookback=DEFAULTS["journal_lookback"],
         reminders_forecast_days=DEFAULTS["reminders_forecast_days"],
+        reminder_categories=", ".join(DEFAULTS["reminder_categories"]),
     )
 
 
